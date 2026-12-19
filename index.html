@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cristal Lounge & Cristal plus — المنيو والطلب</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #08080a;
+      --card: #141418;
+      --gold: #e5b832;
+      --gold-dark: #c69a1f;
+      --gold-soft: rgba(229, 184, 50, 0.14);
+      --text: #f8f8fa;
+      --muted: #a1a1aa;
+      --green: #16a34a;
+      --danger: #dc2626;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 96px;
+    }
+
+    /* الشريط العلوي */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: rgba(8, 8, 10, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold), #9c7410);
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      box-shadow: 0 0 14px rgba(229, 184, 50, 0.35);
+    }
+    .brand-text strong { display: block; color: var(--gold); font-size: 15px; line-height: 1.2; }
+    .brand-text span { color: var(--muted); font-size: 11px; }
+
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button, input, select {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      font-size: 13px;
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+    }
+    button { cursor: pointer; font-weight: 700; transition: 0.2s; }
+    button:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.94; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { background: var(--gold); color: #111; border: none; }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+    .btn-green { background: var(--green); color: #fff; border: none; }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .btn-ghost { background: transparent; border: 1px solid var(--border); }
+
+    .cart-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--gold);
+      color: #111;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .cart-pill .count-badge {
+      background: #111;
+      color: var(--gold);
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    /* الواجهة الرئيسية (Hero) */
+    .hero-section {
+      position: relative;
+      min-height: 76vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px 20px;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(229, 184, 50, 0.14), transparent 55%),
+        linear-gradient(to bottom, rgba(8, 8, 10, 0.65), rgba(8, 8, 10, 0.94)),
+        url("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80") center/cover no-repeat;
+      border-bottom: 1px solid var(--border);
+    }
+    .rating-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(15, 15, 18, 0.8);
+      border: 1px solid var(--border);
+      color: #e4e4e7;
+      font-size: 13px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(8px);
+    }
+    .rating-pill span.star { color: var(--gold); }
+    .hero-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(32px, 6vw, 60px);
+      font-weight: 800;
+      margin: 0 0 14px;
+      letter-spacing: 0.5px;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+    }
+    .hero-sub {
+      max-width: 680px;
+      color: #d4d4d8;
+      font-size: clamp(14px, 2vw, 18px);
+      margin: 0 0 28px;
+      line-height: 1.6;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .hero-actions .btn-lg {
+      padding: 13px 26px;
+      border-radius: 999px;
+      font-size: 15px;
+    }
+    .scroll-hint {
+      position: absolute;
+      bottom: 20px;
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    /* المحتوى والمنيو */
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 18px; }
+    .cat-btn { white-space: nowrap; border-radius: 999px; }
+    .cat-btn.active { background: var(--gold); color: #111; border-color: var(--gold); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: rgba(229, 184, 50, 0.45); }
+    .card img { width: 100%; height: 160px; object-fit: cover; background: #202028; }
+    .card-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge-out { color: #fca5a5; font-size: 12px; font-weight: 700; }
+    .price-line { color: var(--gold); font-weight: 800; font-size: 15px; }
+
+    /* لوحة المالك */
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--gold);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+    .panel.open { display: block; }
+
+    /* نافذة الدخول */
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 60;
+      padding: 16px;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* شريط السلة السفلي */
+    .cart-bar {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      max-width: 1156px;
+      margin: 0 auto;
+      z-index: 45;
+      background: rgba(20, 20, 26, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-wrap">
+      <div class="brand-logo">C</div>
+      <div class="brand-text">
+        <strong>Cristal Lounge</strong>
+        <span>Cristal plus • سكيكدة</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <span id="userBadge" class="muted">زائر</span>
+      <button id="openLoginBtn" class="btn-outline">دخول الإدارة</button>
+      <button id="logoutBtn" class="btn-danger" style="display:none;">خروج</button>
+      <a href="#menuSection" style="text-decoration:none;">
+        <span class="cart-pill">
+          🛒 السلة <span id="topCartCount" class="count-badge">0</span>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <section class="hero-section">
+    <div class="rating-pill">
+      <span class="star">★</span>
+      <span>82% موصى به (331 تقييماً) • سكيكدة، الجزائر</span>
+    </div>
+    <h1 class="hero-title">Cristal Lounge &amp; Cristal plus</h1>
+    <p class="hero-sub">مكان عائلي بامتياز — بيتزا، برغر، تاكوس، سلطات ومشروبات منعشة.</p>
+    <div class="hero-actions">
+      <a href="#menuSection" style="text-decoration:none;">
+        <button class="btn-gold btn-lg">تصفح المنيو</button>
+      </a>
+      <button id="heroWhatsappBtn" class="btn-outline btn-lg">حجز طاولة / طلب عبر واتساب</button>
+    </div>
+    <div class="scroll-hint">LA CARTE</div>
+  </section>
+
+  <main id="menuSection" class="wrap">
+    <section id="adminPanel" class="panel">
+      <div class="row" style="justify-content:space-between; margin-bottom:12px;">
+        <h2 style="margin:0; font-size:18px; color:var(--gold);">لوحة تحكم المالك</h2>
+        <button id="syncDefaultBtn" class="btn-gold">مزامنة المنيو الكامل إلى Supabase</button>
+      </div>
+      <form id="itemForm" class="row" style="margin-bottom:10px;">
+        <input id="itemId" type="hidden" />
+        <input id="itemName" placeholder="اسم الصنف (مثال: Pizza Poulet)" required />
+        <input id="itemCategory" placeholder="القسم (مثال: Pizza)" required />
+        <input id="itemPrice" type="number" placeholder="السعر الأساسي (DA)" required />
+        <input id="itemSizes" placeholder="أحجام اختيارية (مثال: L:650,XL:1200)" style="min-width:210px;" />
+        <input id="itemImageFile" type="file" accept="image/*" />
+        <label class="row" style="font-size:13px;">
+          <input id="itemAvailable" type="checkbox" checked /> متوفر
+        </label>
+        <button type="submit" class="btn-green">حفظ الصنف</button>
+        <button type="button" id="resetFormBtn" class="btn-ghost">تفريغ</button>
+      </form>
+      <div id="statusMsg" class="muted"></div>
+    </section>
+
+    <div class="section-head">
+      <h2 style="margin:0; font-size:22px;">قائمة الطعام والطلب المباشر</h2>
+      <input id="searchInput" placeholder="ابحث عن بيتزا، سوفليه، تاكوس، برغر، موهيتو..." style="flex:1; min-width:240px; max-width:420px;" />
+    </div>
+
+    <div id="categories" class="cats"></div>
+    <div id="menuGrid" class="grid"></div>
+  </main>
+
+  <div class="cart-bar">
+    <div>
+      <strong id="cartCount">0 أصناف</strong> — <span id="cartTotal" class="price-line">0 DA</span>
+    </div>
+    <div class="row">
+      <button id="clearCartBtn" class="btn-ghost">تفريغ السلة</button>
+      <button id="sendWhatsappBtn" class="btn-green">إرسال الطلب عبر واتساب</button>
+    </div>
+  </div>
+
+  <div id="loginModal" class="modal">
+    <form id="loginForm" class="modal-box">
+      <h3 style="margin:0; color:var(--gold);">دخول المالك (Supabase Auth)</h3>
+      <input id="loginEmail" type="email" value="loungecristal4@gmail.com" required />
+      <input id="loginPassword" type="password" placeholder="كلمة المرور" required />
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="closeLoginBtn" class="btn-ghost">إلغاء</button>
+        <button type="submit" class="btn-gold">دخول</button>
+      </div>
+      <div id="loginError" class="badge-out"></div>
+    </form>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://jvykmilncjykhodcxsnd.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp2eWttaWxuY2p5a2hvZGN4c25kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2ODgzMzYsImV4cCI6MjExMzI2NDMzNn0.K0LAyEoYjlSTQvXVxWPqnNDs6QsRhvNRTaDHXZy-VbY";
+    const WHATSAPP_PHONE = "213000000000"; // ضع رقم واتساب المطعم لاحقاً بالصيغة الدولية
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const FALLBACK_MENU = [
+      // Pizza (Sauce Tomate & Sauce Blanche)
+      { name: "Pizza Poulet (Tomate)", category: "Pizza", prices: { L: 500, XL: 1000, XXL: 1500, XXXL: 1700 }, is_available: true },
+      { name: "Pizza Viande (Tomate)", category: "Pizza", prices: { L: 650, XL: 1200, XXL: 1600, XXXL: 1800 }, is_available: true },
+      { name: "Pizza 4 Fromages (Tomate)", category: "Pizza", prices: { L: 600, XL: 1200, XXL: 1600, XXXL: 1700 }, is_available: true },
+      { name: "Pizza Dinde Fumee (Tomate)", category: "Pizza", prices: { L: 600, XL: 1200, XXL: 1600, XXXL: 1700 }, is_available: true },
+      { name: "Pizza Crevettes (Tomate)", category: "Pizza", prices: { L: 900, XL: 1500, XXL: 2000, XXXL: 2800 }, is_available: true },
+      { name: "Pizza 3 Fromages (Tomate)", category: "Pizza", prices: { L: 500, XL: 1000, XXL: 1500, XXXL: 1700 }, is_available: true },
+      { name: "Pizza Pecheur (Tomate)", category: "Pizza", prices: { L: 1000, XL: 1600, XXL: 2100, XXXL: 2900 }, is_available: true },
+      { name: "Pizza Merguez (Tomate)", category: "Pizza", prices: { L: 650, XL: 1200, XXL: 1600, XXXL: 1800 }, is_available: true },
+      { name: "Pizza Cristal (Tomate)", category: "Pizza", prices: { L: 1200, XL: 2000, XXL: 2500, XXXL: 3000 }, is_available: true },
+      { name: "Pizza Margarita (Tomate)", category: "Pizza", prices: { L: 400, XL: 800, XXL: 1100, XXXL: 1500 }, is_available: true },
+      { name: "Pizza Vegetarien (Tomate)", category: "Pizza", prices: { L: 500, XL: 900, XXL: 1300, XXXL: 1600 }, is_available: true },
+      { name: "Pizza Thon (Tomate)", category: "Pizza", prices: { L: 600, XL: 1200, XXL: 1700, XXXL: 1900 }, is_available: true },
+      { name: "Pizza Chef (Tomate)", category: "Pizza", prices: { L: 800, XL: 1400, XXL: 1900, XXXL: 2600 }, is_available: true },
+      { name: "Pizza Gruyere (Tomate)", category: "Pizza", prices: { L: 650, XL: 1300, XXL: 1600, XXXL: 2000 }, is_available: true },
+      { name: "Pizza Poulet (Blanche)", category: "Pizza", prices: { L: 650, XL: 1200, XXL: 1600, XXXL: 1900 }, is_available: true },
+      { name: "Pizza Viande (Blanche)", category: "Pizza", prices: { L: 700, XL: 1300, XXL: 1800, XXXL: 2000 }, is_available: true },
+      { name: "Pizza 4 Fromages (Blanche)", category: "Pizza", prices: { L: 700, XL: 1300, XXL: 1800, XXXL: 2000 }, is_available: true },
+      { name: "Pizza Dinde Fumee (Blanche)", category: "Pizza", prices: { L: 700, XL: 1300, XXL: 1700, XXXL: 1900 }, is_available: true },
+      { name: "Pizza Crevettes (Blanche)", category: "Pizza", prices: { L: 1000, XL: 1700, XXL: 2000, XXXL: 2800 }, is_available: true },
+      { name: "Pizza 3 Fromages (Blanche)", category: "Pizza", prices: { L: 600, XL: 1200, XXL: 1600, XXXL: 1800 }, is_available: true },
+      { name: "Pizza Merguez (Blanche)", category: "Pizza", prices: { L: 700, XL: 1300, XXL: 1800, XXXL: 2000 }, is_available: true },
+      { name: "Pizza Cristal (Blanche)", category: "Pizza", prices: { L: 1400, XL: 2200, XXL: 2700, XXXL: 3200 }, is_available: true },
+      { name: "Pizza Cristal Rottie (Blanche)", category: "Pizza", prices: { L: 1600, XL: 2500, XXL: 3000, XXXL: 3400 }, is_available: true },
+      { name: "Pizza Margarita (Blanche)", category: "Pizza", prices: { L: 400, XL: 900, XXL: 1200, XXXL: 1500 }, is_available: true },
+      { name: "Pizza Vegetarien (Blanche)", category: "Pizza", prices: { L: 550, XL: 1000, XXL: 1400, XXXL: 1600 }, is_available: true },
+      { name: "Pizza Gruyere (Blanche)", category: "Pizza", prices: { L: 700, XL: 1400, XXL: 2100, XXXL: 2600 }, is_available: true },
+      { name: "Pizza Royale (Blanche)", category: "Pizza", prices: { L: 900, XL: 1800, XXL: 2300, XXXL: 2800 }, is_available: true },
+      { name: "Pizza 4 Season (Blanche)", category: "Pizza", prices: { L: 1200, XL: 1900, XXL: 2200, XXXL: 2700 }, is_available: true },
+
+      // Souffle
+      { name: "Souffle Poulet", category: "Souffle", prices: { "Tomate L": 600, "Tomate XL": 1200, "Blanche L": 650, "Blanche XL": 1250 }, is_available: true },
+      { name: "Souffle Viande", category: "Souffle", prices: { "Tomate L": 650, "Tomate XL": 1250, "Blanche L": 700, "Blanche XL": 1300 }, is_available: true },
+      { name: "Souffle Thon", category: "Souffle", prices: { "Tomate L": 650, "Tomate XL": 1250 }, is_available: true },
+      { name: "Souffle Merguez", category: "Souffle", prices: { "Tomate L": 650, "Tomate XL": 1250, "Blanche L": 700, "Blanche XL": 1300 }, is_available: true },
+      { name: "Souffle Abat", category: "Souffle", prices: { "Tomate L": 650, "Tomate XL": 1250, "Blanche L": 700, "Blanche XL": 1300 }, is_available: true },
+      { name: "Souffle Crevette", category: "Souffle", prices: { "Tomate L": 1200, "Blanche L": 1400 }, is_available: true },
+      { name: "Souffle 3 Fromages", category: "Souffle", prices: { "Tomate L": 600, "Tomate XL": 1200, "Blanche L": 650, "Blanche XL": 1250 }, is_available: true },
+      { name: "Souffle 4 Fromages", category: "Souffle", prices: { "Tomate L": 650, "Tomate XL": 1250, "Blanche L": 700, "Blanche XL": 1300 }, is_available: true },
+      { name: "Souffle Mixte", category: "Souffle", prices: { "Tomate L": 750, "Tomate XL": 1300, "Blanche L": 800, "Blanche XL": 1400 }, is_available: true },
+      { name: "Souffle F. De Mere", category: "Souffle", prices: { "Tomate L": 1400 }, is_available: true },
+
+      // Tacos Gratine & Presse
+      { name: "Tacos Gratine Poulet", category: "Tacos", prices: { L: 500, XL: 600 }, is_available: true },
+      { name: "Tacos Gratine Viande", category: "Tacos", prices: { L: 550, XL: 650 }, is_available: true },
+      { name: "Tacos Gratine Abat", category: "Tacos", prices: { L: 550, XL: 650 }, is_available: true },
+      { name: "Tacos Gratine Mixte", category: "Tacos", prices: { L: 600, XL: 700 }, is_available: true },
+      { name: "Tacos Gratine Tenders", category: "Tacos", prices: { L: 550, XL: 650 }, is_available: true },
+      { name: "Tacos Gratine Merguez", category: "Tacos", prices: { L: 550, XL: 650 }, is_available: true },
+      { name: "Tacos Presse Poulet", category: "Tacos", prices: { L: 500, XL: 650 }, is_available: true },
+      { name: "Tacos Presse Viande", category: "Tacos", prices: { L: 550, XL: 700 }, is_available: true },
+      { name: "Tacos Presse Abat", category: "Tacos", prices: { L: 550, XL: 700 }, is_available: true },
+      { name: "Tacos Presse Mixte", category: "Tacos", prices: { L: 600, XL: 750 }, is_available: true },
+      { name: "Tacos Presse Merguez", category: "Tacos", prices: { L: 550, XL: 700 }, is_available: true },
+      { name: "Tacos Presse Tenders", category: "Tacos", prices: { L: 550, XL: 700 }, is_available: true },
+      { name: "Crispy Poulet", category: "Tacos", prices: { default: 600 }, is_available: true },
+      { name: "Crispy Viande", category: "Tacos", prices: { default: 700 }, is_available: true },
+      { name: "Crispy Mixte", category: "Tacos", prices: { default: 750 }, is_available: true },
+      { name: "Crispy Crevette", category: "Tacos", prices: { default: 800 }, is_available: true },
+      { name: "Crispy Abat", category: "Tacos", prices: { default: 700 }, is_available: true },
+
+      // Panini & Makloub & Mac Bob
+      { name: "Panini Poulet", category: "Panini & Makloub", prices: { default: 250 }, is_available: true },
+      { name: "Panini Viande", category: "Panini & Makloub", prices: { default: 300 }, is_available: true },
+      { name: "Panini Foie", category: "Panini & Makloub", prices: { default: 300 }, is_available: true },
+      { name: "Panini Mixte", category: "Panini & Makloub", prices: { default: 400 }, is_available: true },
+      { name: "Panini Thon", category: "Panini & Makloub", prices: { default: 300 }, is_available: true },
+      { name: "Panini Crevettes", category: "Panini & Makloub", prices: { default: 500 }, is_available: true },
+      { name: "Panini 3 Fromages", category: "Panini & Makloub", prices: { default: 300 }, is_available: true },
+      { name: "Makloub Poulet", category: "Panini & Makloub", prices: { default: 500 }, is_available: true },
+      { name: "Makloub Viande", category: "Panini & Makloub", prices: { default: 550 }, is_available: true },
+      { name: "Makloub Foie", category: "Panini & Makloub", prices: { default: 550 }, is_available: true },
+      { name: "Makloub Mixte", category: "Panini & Makloub", prices: { default: 600 }, is_available: true },
+      { name: "Makloub Merguez", category: "Panini & Makloub", prices: { default: 550 }, is_available: true },
+      { name: "Mac Bob Poulet", category: "Panini & Makloub", prices: { L: 550, XL: 800 }, is_available: true },
+      { name: "Mac Bob Viande", category: "Panini & Makloub", prices: { L: 600, XL: 850 }, is_available: true },
+      { name: "Mac Bob Foie", category: "Panini & Makloub", prices: { L: 600, XL: 850 }, is_available: true },
+      { name: "Mac Bob Mixte", category: "Panini & Makloub", prices: { L: 650, XL: 900 }, is_available: true },
+      { name: "Mac Bob Merguez", category: "Panini & Makloub", prices: { L: 600, XL: 850 }, is_available: true },
+      { name: "Mac Bob Chawarma", category: "Panini & Makloub", prices: { default: 300 }, is_available: true },
+      { name: "Fajitas P", category: "Panini & Makloub", prices: { default: 550 }, is_available: true },
+      { name: "Fajitas V", category: "Panini & Makloub", prices: { default: 600 }, is_available: true },
+      { name: "Fajitas A", category: "Panini & Makloub", prices: { default: 600 }, is_available: true },
+      { name: "Fajitas M", category: "Panini & Makloub", prices: { default: 600 }, is_available: true },
+      { name: "Fajitas Mixte", category: "Panini & Makloub", prices: { default: 650 }, is_available: true },
+
+      // Burger, Baguette, Poutine, Sandwich
+      { name: "Burger Poulet 80g", category: "Burger & Sandwich", prices: { default: 350 }, is_available: true },
+      { name: "Burger Viande 50g", category: "Burger & Sandwich", prices: { default: 400 }, is_available: true },
+      { name: "Burger Classique", category: "Burger & Sandwich", prices: { default: 550 }, is_available: true },
+      { name: "Burger Chicken", category: "Burger & Sandwich", prices: { default: 500 }, is_available: true },
+      { name: "Burger Mexicain", category: "Burger & Sandwich", prices: { default: 550 }, is_available: true },
+      { name: "Burger Fango", category: "Burger & Sandwich", prices: { default: 550 }, is_available: true },
+      { name: "Big Burger V", category: "Burger & Sandwich", prices: { default: 750 }, is_available: true },
+      { name: "Big Burger P", category: "Burger & Sandwich", prices: { default: 700 }, is_available: true },
+      { name: "Big Burger Crispy", category: "Burger & Sandwich", prices: { default: 750 }, is_available: true },
+      { name: "Burger Crispy", category: "Burger & Sandwich", prices: { default: 550 }, is_available: true },
+      { name: "Baguette Poulet", category: "Burger & Sandwich", prices: { "700": 700, "750": 750 }, is_available: true },
+      { name: "Baguette Viande", category: "Burger & Sandwich", prices: { "750": 750, "800": 800 }, is_available: true },
+      { name: "Baguette Mixte", category: "Burger & Sandwich", prices: { "800": 800, "850": 850 }, is_available: true },
+      { name: "Baguette Crevettes", category: "Burger & Sandwich", prices: { "900": 900, "1000": 1000 }, is_available: true },
+      { name: "Baguette Abat", category: "Burger & Sandwich", prices: { "750": 750, "800": 800 }, is_available: true },
+      { name: "Poutine Poulet", category: "Burger & Sandwich", prices: { default: 550 }, is_available: true },
+      { name: "Poutine Viande", category: "Burger & Sandwich", prices: { default: 600 }, is_available: true },
+      { name: "Poutine Mixte", category: "Burger & Sandwich", prices: { default: 650 }, is_available: true },
+      { name: "Sandwich Cristal", category: "Burger & Sandwich", prices: { default: 700 }, is_available: true },
+      { name: "Sandwich Crevettes", category: "Burger & Sandwich", prices: { default: 800 }, is_available: true },
+
+      // Salades, Plats, Frites
+      { name: "Salades Variee", category: "Plats & Salades", prices: { default: 300 }, is_available: true },
+      { name: "Salade Cesar", category: "Plats & Salades", prices: { default: 600 }, is_available: true },
+      { name: "Salade Cristal", category: "Plats & Salades", prices: { default: 800 }, is_available: true },
+      { name: "Frite Fromager", category: "Plats & Salades", prices: { default: 450 }, is_available: true },
+      { name: "Kabab", category: "Plats & Salades", prices: { default: 1000 }, is_available: true },
+      { name: "Escalope a La Creme", category: "Plats & Salades", prices: { default: 1200 }, is_available: true },
+      { name: "Gordon Blue", category: "Plats & Salades", prices: { default: 1000 }, is_available: true },
+      { name: "Entrecote 250g", category: "Plats & Salades", prices: { default: 1600 }, is_available: true },
+      { name: "Cristal Plus", category: "Plats & Salades", prices: { default: 3000 }, is_available: true },
+
+      // Drinks, Milk Shakes, Mojito, Chaud
+      { name: "Jus Cocktail", category: "Drinks", prices: { default: 300 }, is_available: true },
+      { name: "Milk Shake Banane Nutella", category: "Drinks", prices: { default: 450 }, is_available: true },
+      { name: "Mojito Virginie", category: "Drinks", prices: { default: 300 }, is_available: true },
+      { name: "Mojito Fraise", category: "Drinks", prices: { default: 400 }, is_available: true },
+      { name: "Cappuccino", category: "Drinks", prices: { default: 200 }, is_available: true },
+
+      // Desserts
+      { name: "Mousse Chocolat", category: "Desserts", prices: { default: 400 }, is_available: true },
+      { name: "Fondant Chocolat", category: "Desserts", prices: { default: 400 }, is_available: true },
+      { name: "Crepe Nutella", category: "Desserts", prices: { default: 400 }, is_available: true },
+      { name: "Crepe Cristal Plus", category: "Desserts", prices: { default: 1600 }, is_available: true },
+      { name: "Tiramisu Classique", category: "Desserts", prices: { default: 300 }, is_available: true },
+      { name: "Gouffre Nutella", category: "Desserts", prices: { default: 400 }, is_available: true },
+      { name: "Croissant Simple", category: "Desserts", prices: { default: 40 }, is_available: true }
+    ];
+
+    let items = [];
+    let activeCategory = "الكل";
+    let currentRole = null;
+    let cart = [];
+
+    const setStatus = (msg) => { document.getElementById("statusMsg").textContent = msg; };
+
+    function normalizeRow(r, idx = 0) {
+      const prices = (r.prices && typeof r.prices === "object" && Object.keys(r.prices).length > 0)
+        ? r.prices
+        : { default: Number(r.price ?? 0) };
+      return {
+        id: r.id ?? `local-${idx}`,
+        name: r.name || "",
+        category: r.category || "عام",
+        prices,
+        image_url: r.image_url || "",
+        is_available: r.is_available !== false
+      };
+    }
+
+    async function loadMenu() {
+      try {
+        const { data, error } = await sb.from("menu_items").select("*").order("id", { ascending: true });
+        if (!error && Array.isArray(data) && data.length > 0) {
+          items = data.map(normalizeRow);
+        } else {
+          items = FALLBACK_MENU.map(normalizeRow);
+        }
+      } catch {
+        items = FALLBACK_MENU.map(normalizeRow);
+      }
+      renderCategories();
+      renderMenu();
+    }
+
+    function renderCategories() {
+      const cats = ["الكل", ...new Set(items.map(i => i.category))];
+      const el = document.getElementById("categories");
+      el.innerHTML = cats.map(c =>
+        `<button class="cat-btn ${c === activeCategory ? "active" : ""}" data-cat="${c}">${c}</button>`
+      ).join("");
+      el.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          activeCategory = btn.dataset.cat;
+          renderCategories();
+          renderMenu();
+        };
+      });
+    }
+
+    function renderMenu() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = items.filter(i =>
+        (activeCategory === "الكل" || i.category === activeCategory) &&
+        (!q || i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q))
+      );
+
+      const grid = document.getElementById("menuGrid");
+      grid.innerHTML = filtered.map((item) => {
+        const realIdx = items.indexOf(item);
+        const entries = Object.entries(item.prices || {});
+        const selectHtml = entries.length > 1
+          ? `<select id="size-${realIdx}">` + entries.map(([k, v]) => `<option value="${k}|${v}">${k} — ${v} DA</option>`).join("") + `</select>`
+          : `<div class="price-line">${entries[0]?.[1] ?? 0} DA</div>`;
+
+        const canManage = currentRole === "owner" || currentRole === "admin";
+        return `
+          <article class="card">
+            <img src="${item.image_url || "https://placehold.co/600x400/141418/e5b832?text=Cristal+Lounge"}" alt="${item.name}" />
+            <div class="card-body">
+              <div class="muted">${item.category}</div>
+              <strong>${item.name}</strong>
+              ${selectHtml}
+              ${item.is_available ? "" : `<div class="badge-out">غير متوفر حالياً</div>`}
+              <div class="row" style="margin-top:auto;">
+                <button class="btn-gold" ${!item.is_available ? "disabled" : ""} onclick="addItemToCart(${realIdx})">إضافة</button>
+                ${canManage ? `<button onclick="editItem(${realIdx})">تعديل</button>` : ""}
+                ${canManage ? `<button class="btn-ghost" onclick="toggleAvailability(${realIdx})">${item.is_available ? "إخفاء" : "تفعيل"}</button>` : ""}
+                ${canManage ? `<button class="btn-danger" onclick="deleteItem(${realIdx})">حذف</button>` : ""}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.addItemToCart = (idx) => {
+      const item = items[idx];
+      if (!item || !item.is_available) return;
+      const sel = document.getElementById(`size-${idx}`);
+      let variant = "default";
+      let price = Number(Object.values(item.prices)[0] ?? 0);
+      if (sel) {
+        const [k, v] = sel.value.split("|");
+        variant = k;
+        price = Number(v);
+      }
+      const key = `${item.name}__${variant}`;
+      const existing = cart.find(c => c.key === key);
+      if (existing) existing.qty += 1;
+      else cart.push({ key, name: item.name, variant, price, qty: 1 });
+      renderCart();
+    };
+
+    function renderCart() {
+      const count = cart.reduce((s, c) => s + c.qty, 0);
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      document.getElementById("cartCount").textContent = `${count} أصناف`;
+      document.getElementById("topCartCount").textContent = `${count}`;
+      document.getElementById("cartTotal").textContent = `${total} DA`;
+    }
+
+    document.getElementById("clearCartBtn").onclick = () => { cart = []; renderCart(); };
+
+    document.getElementById("heroWhatsappBtn").onclick = () => {
+      const text = encodeURIComponent("مرحباً Cristal Lounge، أريد حجز طاولة أو تقديم طلب.");
+      window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${text}`, "_blank");
+    };
+
+    document.getElementById("sendWhatsappBtn").onclick = () => {
+      if (!cart.length) return alert("السلة فارغة");
+      const lines = cart.map(c => `- ${c.name}${c.variant !== "default" ? ` (${c.variant})` : ""} × ${c.qty} (${c.price * c.qty} DA)`);
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const text = encodeURIComponent(`طلب جديد من Cristal Lounge:\n${lines.join("\n")}\nالمجموع: ${total} DA`);
+      window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${text}`, "_blank");
+    };
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      const user = session?.user || null;
+      const badge = document.getElementById("userBadge");
+      const panel = document.getElementById("adminPanel");
+      const loginBtn = document.getElementById("openLoginBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      if (!user) {
+        currentRole = null;
+        badge.textContent = "زائر";
+        panel.classList.remove("open");
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+        renderMenu();
+        return;
+      }
+
+      const { data: profile } = await sb.from("profiles").select("role").eq("id", user.id).single();
+      currentRole = profile?.role || null;
+      badge.textContent = `${user.email} (${currentRole || "مستخدم"})`;
+      loginBtn.style.display = "none";
+      logoutBtn.style.display = "inline-block";
+      panel.classList.toggle("open", currentRole === "owner" || currentRole === "admin");
+      renderMenu();
+    }
+
+    document.getElementById("openLoginBtn").onclick = () => {
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("loginModal").classList.add("open");
+    };
+    document.getElementById("closeLoginBtn").onclick = () => document.getElementById("loginModal").classList.remove("open");
+
+    document.getElementById("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return (document.getElementById("loginError").textContent = error.message);
+      document.getElementById("loginModal").classList.remove("open");
+      await checkSession();
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      await sb.auth.signOut();
+      await checkSession();
+    };
+
+    window.editItem = (idx) => {
+      const item = items[idx];
+      if (!item) return;
+      document.getElementById("itemId").value = item.id;
+      document.getElementById("itemName").value = item.name;
+      document.getElementById("itemCategory").value = item.category;
+      const entries = Object.entries(item.prices || {});
+      document.getElementById("itemPrice").value = entries[0]?.[1] ?? 0;
+      document.getElementById("itemSizes").value = entries.map(([k, v]) => `${k}:${v}`).join(",");
+      document.getElementById("itemAvailable").checked = item.is_available !== false;
+      setStatus(`تعديل: ${item.name}`);
+      document.getElementById("adminPanel").scrollIntoView({ behavior: "smooth" });
+    };
+
+    window.toggleAvailability = async (idx) => {
+      const item = items[idx];
+      if (!item || String(item.id).startsWith("local-")) return setStatus("زامن المنيو أولاً إلى Supabase.");
+      const { error } = await sb.from("menu_items").update({ is_available: !item.is_available }).eq("id", item.id);
+      if (error) return setStatus("خطأ: " + error.message);
+      await loadMenu();
+    };
+
+    window.deleteItem = async (idx) => {
+      const item = items[idx];
+      if (!item || !confirm(`حذف ${item.name}؟`)) return;
+      if (!String(item.id).startsWith("local-")) {
+        const { error } = await sb.from("menu_items").delete().eq("id", item.id);
+        if (error) return setStatus("خطأ في الحذف: " + error.message);
+      }
+      setStatus("تم الحذف.");
+      await loadMenu();
+    };
+
+    document.getElementById("resetFormBtn").onclick = () => {
+      document.getElementById("itemForm").reset();
+      document.getElementById("itemId").value = "";
+      document.getElementById("itemAvailable").checked = true;
+      setStatus("");
+    };
+
+    function parseSizes(raw, fallbackPrice) {
+      if (!raw.trim()) return { default: Number(fallbackPrice) };
+      const obj = {};
+      raw.split(",").forEach(part => {
+        const [k, v] = part.split(":").map(s => s?.trim());
+        if (k && !Number.isNaN(Number(v))) obj[k] = Number(v);
+      });
+      return Object.keys(obj).length ? obj : { default: Number(fallbackPrice) };
+    }
+
+    document.getElementById("itemForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const idVal = document.getElementById("itemId").value;
+      const name = document.getElementById("itemName").value.trim();
+      const category = document.getElementById("itemCategory").value.trim();
+      const price = Number(document.getElementById("itemPrice").value);
+      const sizesRaw = document.getElementById("itemSizes").value;
+      const isAvailable = document.getElementById("itemAvailable").checked;
+      const file = document.getElementById("itemImageFile").files[0];
+
+      const existing = items.find(i => String(i.id) === String(idVal));
+      let imageUrl = existing?.image_url || "";
+
+      if (file) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+        const path = `${Date.now()}-${safeName}`;
+        const { error: upErr } = await sb.storage.from("menu-images").upload(path, file, { upsert: true });
+        if (upErr) return setStatus("خطأ في رفع الصورة: " + upErr.message);
+        imageUrl = sb.storage.from("menu-images").getPublicUrl(path).data.publicUrl;
+      }
+
+      const payload = {
+        name,
+        category,
+        prices: parseSizes(sizesRaw, price),
+        image_url: imageUrl,
+        is_available: isAvailable
+      };
+
+      const res = (idVal && !String(idVal).startsWith("local-"))
+        ? await sb.from("menu_items").update(payload).eq("id", idVal)
+        : await sb.from("menu_items").insert(payload);
+
+      if (res.error) return setStatus("خطأ في الحفظ: " + res.error.message);
+      setStatus("تم الحفظ بنجاح.");
+      document.getElementById("resetFormBtn").click();
+      await loadMenu();
+    };
+
+    document.getElementById("syncDefaultBtn").onclick = async () => {
+      setStatus("جاري مزامنة المنيو الكامل...");
+      const { error } = await sb.from("menu_items").insert(FALLBACK_MENU);
+      if (error) return setStatus("خطأ في المزامنة: " + error.message);
+      setStatus("تمت مزامنة المنيو الكامل إلى Supabase.");
+      await loadMenu();
+    };
+
+    document.getElementById("searchInput").oninput = renderMenu;
+
+    (async () => {
+      await loadMenu();
+      await checkSession();
+    })();
+  </script>
+</body>
+</html>
